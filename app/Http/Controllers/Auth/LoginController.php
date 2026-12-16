@@ -38,7 +38,7 @@ class LoginController extends Controller
 
         // Langkah 8-9 (alt: data tidak valid)
         if (! $user) {
-            $this->pesanError('Username atau password salah.');
+            $this->pesanError('Username/email atau password salah.');
         }
 
         // alt: data valid
@@ -65,7 +65,7 @@ class LoginController extends Controller
                 'password' => ['required', 'string'],
             ],
             [
-                'username.required' => 'Username wajib diisi.',
+                'username.required' => 'Username atau email wajib diisi.',
                 'password.required' => 'Password wajib diisi.',
             ]
         );
