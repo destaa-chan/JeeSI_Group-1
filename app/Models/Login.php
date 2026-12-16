@@ -11,12 +11,15 @@ use Illuminate\Support\Facades\Hash;
 class Login
 {
     /**
-     * cekDatabase(username, password) => statusData()
+     * cekDatabase(username|email, password) => statusData()
+     * Identitas boleh berupa username atau email.
      * Mengembalikan User jika kredensial cocok, atau null jika tidak.
      */
     public static function cekDatabase(string $username, string $password): ?User
     {
-        $user = User::where('username', $username)->first();
+        $user = User::where('username', $username)
+            ->orWhere('email', $username)
+            ->first();
 
         if ($user && Hash::check($password, $user->password)) {
             return $user;
