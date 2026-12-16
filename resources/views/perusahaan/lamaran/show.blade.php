@@ -79,7 +79,7 @@
                             <td><strong>{{ $item->nama_portofolio }}</strong></td>
                             <td>{{ $item->deskripsi ?: '-' }}</td>
                             <td>
-                                <a href="{{ Storage::disk('public')->url($item->file_portofolio) }}" target="_blank" rel="noopener">
+                                <a href="{{ asset('storage/'.$item->file_portofolio) }}" target="_blank" rel="noopener">
                                     {{ basename($item->file_portofolio) }}
                                 </a>
                             </td>
