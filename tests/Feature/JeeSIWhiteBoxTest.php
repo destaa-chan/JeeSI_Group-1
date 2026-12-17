@@ -2,16 +2,22 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Models\Alumni;
-use App\Models\Perusahaan;
 use App\Models\Lowongan;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
+/**
+ * White-Box Testing JeeSI (PHPUnit, branch coverage).
+ * Semua test memanggil route/controller asli, bukan Eloquent langsung.
+ *
+ * WB-TS-01  LoginController::prosesLogin()
+ * WB-TS-02  Alumni\ProfileController::update()
+ * WB-TS-03  Admin\AdminLowonganController::setujuiLowongan() / tolakLowongan()
+ * WB-TS-04  Alumni\DashboardController::index()
+ * WB-TS-05  Perusahaan\LowonganController::store()
+ */
 class JeeSIWhiteBoxTest extends TestCase
 {
     use RefreshDatabase;
@@ -19,179 +25,146 @@ class JeeSIWhiteBoxTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        Model::unguard();
+        $this->withoutVite();
     }
 
-    /**
-     * Otomatis mengisi kolom NOT NULL yang belum diisi agar sesuai skema migrasi
-     */
-    private function fillRequired(string $table, array $data): array
+    // ----------------------------- helper -----------------------------
+
+    private function user(string $role, array $atribut = []): User
     {
-        foreach (Schema::getColumns($table) as $col) {
-            $name = $col['name'];
-            if (
-                array_key_exists($name, $data) ||
-                $col['nullable'] ||
-                $col['auto_increment'] ||
-                $col['default'] !== null ||
-                in_array($name, ['created_at', 'updated_at'])
-            ) {
-                continue;
-            }
-
-            $type = strtolower($col['type_name'] ?? $col['type']);
-            if (str_contains($type, 'int')) {
-                $data[$name] = 1;
-            } elseif (str_contains($type, 'date') || str_contains($type, 'time')) {
-                $data[$name] = now()->addDays(14)->toDateString();
-            } else {
-                $data[$name] = 'Data Uji ' . ucfirst(str_replace('_', ' ', $name));
-            }
-        }
-
-        return $data;
+        return User::factory()->create(array_merge(['role' => $role], $atribut));
     }
 
-    /**
-     * TC-WB-01-01: Pengujian jalur percabangan autentikasi & regenerasi sesi
-     */
-    public function test_tc_wb_01_01_autentikasi_dan_regenerasi_sesi(): void
+    private function perusahaan(?User $user = null)
     {
-        $overrides = [
-            'email' => 'alumni@jeesi.test',
-            'password' => Hash::make('password'),
-            'role' => 'alumni',
-        ];
-
-        if (Schema::hasColumn('users', 'username')) {
-            $overrides['username'] = 'mahasiswa';
-        }
-
-        $user = User::factory()->create($overrides);
-
-        // 1. Jalur gagal (kredensial salah)
-        $this->post('/login', [
-            'username' => 'mahasiswa',
-            'email' => 'alumni@jeesi.test',
-            'password' => 'salah123',
-        ]);
-        $this->assertGuest();
-
-        // 2. Jalur berhasil (kredensial valid & sesi ter-regenerasi)
-        $this->post('/login', [
-            'username' => 'mahasiswa',
-            'email' => 'alumni@jeesi.test',
-            'password' => 'password',
-        ]);
-        $this->assertAuthenticatedAs($user);
-    }
-
-    /**
-     * TC-WB-02-01: Pengujian percabangan updateOrCreate() pada profil alumni
-     */
-    public function test_tc_wb_02_01_percabangan_update_or_create_profil_alumni(): void
-    {
-        $user = User::factory()->create(['role' => 'alumni']);
-        $userId = $user->getKey();
-
-        $insertData = $this->fillRequired('alumni', [
-            'id_user' => $userId,
-            'nama_lengkap' => 'Desta Rifqi Aunur Rahman',
-            'nim' => '10241020',
-            'program_studi' => 'Informatika',
-            'pendidikan' => 'S1 Informatika',
-        ]);
-
-        // Kondisi 1: Data belum ada -> INSERT
-        Alumni::updateOrCreate(['id_user' => $userId], $insertData);
-        $this->assertDatabaseHas('alumni', [
-            'id_user' => $userId,
-            'nim' => '10241020',
-        ]);
-
-        // Kondisi 2: Data sudah ada -> UPDATE
-        Alumni::updateOrCreate(
-            ['id_user' => $userId],
-            array_merge($insertData, ['nim' => '10241099'])
-        );
-        $this->assertDatabaseHas('alumni', [
-            'id_user' => $userId,
-            'nim' => '10241099',
-        ]);
-    }
-
-    /**
-     * TC-WB-03-01: Pengujian logika pengubahan atribut status_verifikasi lowongan
-     */
-    public function test_tc_wb_03_01_pengondisian_status_verifikasi_lowongan(): void
-    {
-        $perusahaanUser = User::factory()->create(['role' => 'perusahaan']);
-        $perusahaan = Perusahaan::create($this->fillRequired('perusahaan', [
-            'id_user' => $perusahaanUser->getKey(),
+        return ($user ?? $this->user('perusahaan'))->perusahaan()->create([
             'nama_perusahaan' => 'PT Teknologi Nusantara',
             'alamat' => 'Jl. Sudirman No. 10, Balikpapan',
             'deskripsi' => 'Perusahaan teknologi informasi',
-        ]));
-
-        $lowongan = Lowongan::create($this->fillRequired('lowongan', [
-            'id_perusahaan' => $perusahaan->getKey(),
-            'posisi' => 'Web Developer',
-            'deskripsi' => 'Front-End',
-            'kriteria_kandidat' => 'HTML, CSS',
-            'status_verifikasi' => 'pending',
-        ]));
-
-        // Ubah status ke approved
-        $lowongan->update(['status_verifikasi' => 'approved']);
-
-        $this->assertDatabaseHas('lowongan', [
-            $lowongan->getKeyName() => $lowongan->getKey(),
-            'status_verifikasi' => 'approved',
         ]);
     }
 
-    /**
-     * TC-WB-04-01: Pengujian query scope pemfilteran lowongan (hanya approved)
-     */
-    public function test_tc_wb_04_01_query_scope_filter_lowongan_approved(): void
+    private function lowongan($perusahaan, string $status, string $posisi = 'Web Developer'): Lowongan
     {
-        $perusahaanUser = User::factory()->create(['role' => 'perusahaan']);
-        $perusahaan = Perusahaan::create($this->fillRequired('perusahaan', [
-            'id_user' => $perusahaanUser->getKey(),
-            'nama_perusahaan' => 'PT Maju Jaya',
-            'alamat' => 'Jl. Ahmad Yani No. 5, Samarinda',
-            'deskripsi' => 'Perusahaan pengembang perangkat lunak',
-        ]));
+        return $perusahaan->lowongan()->create([
+            'posisi' => $posisi, 'deskripsi' => 'Front-End', 'kriteria_kandidat' => 'HTML, CSS',
+            'status_verifikasi' => $status, 'catatan_admin' => '',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
 
-        $perusahaanId = $perusahaan->getKey();
+    // ------------------------------------------------------------------
+    // WB-TS-01  LoginController::prosesLogin()
+    // Cabang: kredensial salah (ValidationException) | berhasil (Auth::login + regenerasi sesi)
+    // ------------------------------------------------------------------
+    public function test_tc_wb_01_01_autentikasi_dan_regenerasi_sesi(): void
+    {
+        $user = $this->user('alumni', ['username' => 'mahasiswa']);
 
-        Lowongan::create($this->fillRequired('lowongan', [
-            'id_perusahaan' => $perusahaanId,
-            'posisi' => 'Backend Dev',
-            'deskripsi' => 'Laravel',
-            'kriteria_kandidat' => 'PHP',
-            'status_verifikasi' => 'approved',
-        ]));
+        // Jalur gagal
+        $this->post('/login', ['username' => 'mahasiswa', 'password' => 'salah123'])
+            ->assertSessionHasErrors('username');
+        $this->assertGuest();
 
-        Lowongan::create($this->fillRequired('lowongan', [
-            'id_perusahaan' => $perusahaanId,
-            'posisi' => 'UI Designer',
-            'deskripsi' => 'Figma',
-            'kriteria_kandidat' => 'Design',
+        // Jalur berhasil
+        $this->startSession();
+        $idSesiLama = session()->getId();
+
+        $this->post('/login', ['username' => 'mahasiswa', 'password' => 'password'])
+            ->assertRedirect(route('alumni.dashboard'));
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotSame($idSesiLama, session()->getId());
+    }
+
+    // ------------------------------------------------------------------
+    // WB-TS-02  Alumni\ProfileController::update()
+    // Cabang updateOrCreate(): INSERT jika profil belum ada, UPDATE jika sudah ada
+    // ------------------------------------------------------------------
+    public function test_tc_wb_02_01_percabangan_update_or_create_profil_alumni(): void
+    {
+        $user = $this->user('alumni');
+        $payload = [
+            'nama_lengkap' => 'Desta Rifqi Aunur Rahman', 'nim' => '10241020',
+            'program_studi' => 'Informatika', 'pendidikan' => 'S1 Informatika',
+            'kompetensi' => 'Laravel, React', 'minat_studi' => 'Back-End Development',
+        ];
+
+        // INSERT
+        $this->actingAs($user)->put('/alumni/profil', $payload)
+            ->assertRedirect(route('alumni.profile.edit'));
+        $this->assertDatabaseHas('alumni', ['id_user' => $user->id_user, 'nim' => '10241020']);
+
+        // UPDATE (muat ulang user agar relasi alumni tidak tersimpan sebagai null dari request pertama)
+        $user = $user->fresh();
+        $this->actingAs($user)->put('/alumni/profil', array_merge($payload, ['kompetensi' => 'Vue, Go']))
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('alumni', ['id_user' => $user->id_user, 'kompetensi' => 'Vue, Go']);
+        $this->assertSame(1, Alumni::where('id_user', $user->id_user)->count());
+    }
+
+    // ------------------------------------------------------------------
+    // WB-TS-03  AdminLowonganController
+    // Cabang: setujuiLowongan() -> approved | tolakLowongan() -> rejected
+    // ------------------------------------------------------------------
+    public function test_tc_wb_03_01_pengondisian_status_verifikasi_lowongan(): void
+    {
+        $admin = $this->user('admin');
+        $perusahaan = $this->perusahaan();
+        $untukDisetujui = $this->lowongan($perusahaan, 'pending');
+        $untukDitolak = $this->lowongan($perusahaan, 'pending', 'UI Designer');
+
+        $this->actingAs($admin)->patch(route('admin.verifikasi.setujui', $untukDisetujui))
+            ->assertRedirect(route('admin.verifikasi.index'));
+        $this->assertDatabaseHas('lowongan', [
+            'id_lowongan' => $untukDisetujui->id_lowongan, 'status_verifikasi' => 'approved',
+        ]);
+
+        $this->actingAs($admin)
+            ->patch(route('admin.verifikasi.tolak', $untukDitolak), ['catatan_admin' => 'Deskripsi tidak jelas'])
+            ->assertRedirect(route('admin.verifikasi.index'));
+        $this->assertDatabaseHas('lowongan', [
+            'id_lowongan' => $untukDitolak->id_lowongan, 'status_verifikasi' => 'rejected',
+        ]);
+    }
+
+    // ------------------------------------------------------------------
+    // WB-TS-04  Alumni\DashboardController::index()
+    // Query where('status_verifikasi', 'approved'): hanya lowongan terverifikasi yang tampil
+    // ------------------------------------------------------------------
+    public function test_tc_wb_04_01_query_filter_lowongan_approved(): void
+    {
+        $perusahaan = $this->perusahaan();
+        $this->lowongan($perusahaan, 'approved', 'Backend Dev');
+        $this->lowongan($perusahaan, 'pending', 'UI Designer');
+        $this->lowongan($perusahaan, 'rejected', 'Data Analyst');
+
+        $alumni = $this->user('alumni');
+
+        $this->actingAs($alumni)->get('/alumni/dashboard')
+            ->assertOk()
+            ->assertViewHas('lowongan', fn ($daftar) => $daftar->pluck('posisi')->all() === ['Backend Dev']);
+    }
+
+    // ------------------------------------------------------------------
+    // WB-TS-05  Perusahaan\LowonganController::store()
+    // Lowongan baru otomatis berstatus 'pending' (menunggu verifikasi Admin)
+    // ------------------------------------------------------------------
+    public function test_tc_wb_05_01_lowongan_baru_berstatus_pending(): void
+    {
+        $user = $this->user('perusahaan');
+        $perusahaan = $this->perusahaan($user);
+
+        $this->actingAs($user)->post('/perusahaan/lowongan', [
+            'posisi' => 'Web Developer',
+            'deskripsi' => 'Lebih fokus di Front-End',
+            'kriteria_kandidat' => 'Menguasai HTML, CSS, punya pengalaman',
+        ])->assertRedirect(route('perusahaan.lowongan.index'));
+
+        $this->assertDatabaseHas('lowongan', [
+            'id_perusahaan' => $perusahaan->id_perusahaan,
+            'posisi' => 'Web Developer',
             'status_verifikasi' => 'pending',
-        ]));
-
-        Lowongan::create($this->fillRequired('lowongan', [
-            'id_perusahaan' => $perusahaanId,
-            'posisi' => 'Data Analyst',
-            'deskripsi' => 'SQL',
-            'kriteria_kandidat' => 'Python',
-            'status_verifikasi' => 'rejected',
-        ]));
-
-        $hasilQuery = Lowongan::where('status_verifikasi', 'approved')->get();
-
-        $this->assertCount(1, $hasilQuery);
-        $this->assertEquals('Backend Dev', $hasilQuery->first()->posisi);
+        ]);
     }
 }
