@@ -1,66 +1,108 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# JeeSI (Job Seeker SI)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+## Deskripsi
+JeeSI adalah aplikasi berbasis web yang membantu perusahaan mencari dan merekrut calon pekerja dari data alumni. Alumni dapat mengelola profil dan portofolio serta melamar lowongan, sedangkan Admin memverifikasi lowongan sebelum dipublikasikan.
 
-## About Laravel
+## Fitur Utama
+| Peran | Fitur |
+|---|---|
+| Alumni | Login, kelola profil, unggah portofolio, lihat dan lamar lowongan, pantau lamaran |
+| Perusahaan | Login, kelola profil, kelola lowongan, tinjau lamaran dan ubah statusnya |
+| Admin | Login, menyetujui atau menolak lowongan |
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Anggota Tim
+| Nama | NIM | Peran |
+|---|---|---|
+| Adelia Isra Ekaputri | 10241004 | Front-end Developer |
+| Desta Rifqi Aunur Rahman | 10241020 | Front-end Developer |
+| Devina Dian Saputri | 10241022 | Back-end Developer |
+| Laudya Aprilia Khoirum | 10241038 | Back-end Developer |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Teknologi
+- PHP 8.4.1 atau lebih baru dan Laravel 12
+- Blade, CSS, Tailwind CSS, dan Vite
+- SQLite (bawaan) atau MySQL
+- PHPUnit
+- Git dan GitHub
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Struktur Proyek
+```
+JeeSI_Group-1/
+├── app/            # Controller, Model, Middleware, dan Request
+├── config/         # Konfigurasi aplikasi
+├── database/       # Migration, factory, dan seeder
+├── docs/
+│   ├── SDD/        # Dokumen desain perangkat lunak
+│   └── STD/        # Dokumen uji perangkat lunak
+├── public/         # Titik masuk aplikasi web
+├── resources/      # View Blade, CSS, dan JavaScript
+├── routes/         # Definisi route
+├── tests/          # Pengujian PHPUnit
+├── .env.example    # Contoh konfigurasi lokal
+└── README.md
+```
 
-## Learning Laravel
+## Persiapan
+Pastikan Git, PHP 8.4.1 atau lebih baru, Composer, serta Node.js dan NPM sudah terpasang.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. Clone repository.
+   ```bash
+   git clone https://github.com/destaa-chan/JeeSI_Group-1.git
+   cd JeeSI_Group-1
+   ```
+2. Pasang dependensi.
+   ```bash
+   composer install
+   npm install
+   ```
+3. Salin `.env.example` menjadi `.env`, lalu buat application key.
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+4. Siapkan database. Secara bawaan proyek memakai SQLite. Untuk MySQL, buat database kosong lalu sesuaikan variabel `DB_*` di `.env`.
+   ```bash
+   php artisan migrate --seed
+   ```
+   Jika diminta membuat file SQLite, pilih `yes`.
+5. Buat tautan penyimpanan agar berkas portofolio dapat dibuka.
+   ```bash
+   php artisan storage:link
+   ```
+6. Build aset dan jalankan server.
+   ```bash
+   npm run build
+   php artisan serve
+   ```
+7. Buka http://127.0.0.1:8000.
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+## Akun Uji
+Tersedia setelah seeder dijalankan. Hanya untuk pengembangan lokal.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Peran | Username | Email | Password |
+|---|---|---|---|
+| Admin | `admin` | `admin@gmail.com` | `password` |
+| Perusahaan | `perusahaan` | `perusahaan@gmail.com` | `password` |
+| Alumni | `mahasiswa` | `mahasiswa@gmail.com` | `password` |
 
-## Laravel Sponsors
+## Pengujian
+```bash
+php artisan test --filter=JeeSIWhiteBoxTest
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+## Struktur Dokumentasi
+- `docs/SDD`: dokumen desain perangkat lunak
+- `docs/STD`: dokumen pengujian perangkat lunak
 
-### Premium Partners
+## Alur Kolaborasi
+1. Ambil perubahan terbaru: `git pull`
+2. Kerjakan tugas pada branch masing-masing.
+3. Periksa perubahan, lalu stage dan commit dengan pesan yang jelas.
+4. Push branch dan buat Pull Request ke `main`.
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+## Project Progress
+Fitur autentikasi, profil dan portofolio alumni, lowongan, verifikasi admin, serta lamaran telah tersedia. Pengembangan dilakukan secara kolaboratif menggunakan Git dan GitHub.
 
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Catatan
+- Jangan commit file `.env` atau kredensial asli.
+- Petunjuk instalasi dan penggunaan diperbarui sesuai perkembangan proyek.
